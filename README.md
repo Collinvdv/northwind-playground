@@ -19,7 +19,7 @@ Files:
 - `playground.php` – free SQL editor (any reading query, several statements)
 - `exam.php` – exam mode: the playground without navigation (see below)
 - `erd-draw.php` – free drawing: the diagram editor without a task or a check; the drawing stays in the student's browser and can be saved as a text file
-- `exam-groupby.php`, `exam-innerjoin.php`, `exam-dsps.php` – graded exams (GROUP BY, INNER JOIN, DSPS test 2: joins and subqueries): login, 4 to 9 assignments with Check, autosave, submit (see below). Each is a few lines that name an exam set
+- `exam-groupby.php`, `exam-innerjoin.php`, `exam-dsps.php`, `exam-gscm.php` – graded exams (GROUP BY, INNER JOIN, DSPS test 2: joins and subqueries, GSCM: INNER JOIN): login, 4 to 9 assignments with Check, autosave, submit (see below). Each is a few lines that name an exam set
 - `exampage.php` – the exam page itself, shared by those two (not a URL of its own: answers 404)
 - `exam-admin.php` – teacher page of the exams (`?set=` picks one): who solved what, queries and results
 - `examlib.php` – shared code of the two exam pages (login, storing answers, points)
