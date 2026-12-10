@@ -107,8 +107,9 @@
       if (text() === saved) show('Saved ' + state.dataset.savedAt, 'ok');
       var current = document.querySelector('#exam-nav a.current');
       if (current && state.dataset.status) {
-        current.classList.toggle('solved', state.dataset.status === 'correct');
-        current.classList.toggle('tried', state.dataset.status !== 'correct');
+        var manual = current.classList.contains('manual');   // no verdict for this assignment: no mark either
+        current.classList.toggle('solved', !manual && state.dataset.status === 'correct');
+        current.classList.toggle('tried', !manual && state.dataset.status !== 'correct');
       }
       var counter = document.getElementById('exam-correct');
       if (counter) counter.textContent = state.dataset.correct;
@@ -120,7 +121,7 @@
   var submitForm = document.getElementById('exam-submit');
   if (submitForm) {
     submitForm.addEventListener('submit', function (e) {
-      var open = document.querySelectorAll('#exam-nav a:not(.solved)').length;
+      var open = document.querySelectorAll('#exam-nav a:not(.solved):not(.manual)').length;
       var question = 'Submit the exam?\n\n'
         + (open ? open + ' assignment' + (open === 1 ? ' is' : 's are') + ' not checked as correct.\n' : '')
         + 'What is in your editors now is your answer. After submitting you cannot change anything.';

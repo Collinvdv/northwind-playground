@@ -150,6 +150,8 @@ $q = max(1, min($count, (int) ($_GET['q'] ?? $_POST['q'] ?? 1)));
 $exercise = $exam['exercises'][$q - 1];
 // A design assignment ('type' => 'erd'): the student writes an ERD, no database is needed.
 $isErd = $exercise['type'] === 'erd';
+// 'feedback' => false: no verdict for the student (a verdict names what differs from the model design); graded by the teacher.
+$feedback = $exercise['feedback'];
 
 // Autosave: no MySQL, just the file.
 if ($isPost && $action === 'save') {
@@ -204,7 +206,9 @@ if ($isPost) {
     if ($isErd) {
         // The editor (assets/erd-editor.js) shows the design itself and sends visual=1: the verdict is enough.
         $check = checkAnswer(null, $exercise, $sqlInput);
-        $resultsHtml = renderErdCheck($check, empty($_POST['visual']));
+        $resultsHtml = $feedback
+            ? renderErdCheck($check, empty($_POST['visual']))
+            : '<div class="verdict"><strong>Saved</strong> Your design is stored. This assignment has no automatic check: your teacher grades it.</div>';
     } elseif ($slot === null) {
         $resultsHtml = busyNotice();
     } elseif ($pdo === null) {
@@ -244,7 +248,8 @@ $sidebar = '<h2>Student</h2><div class="exam-student"><strong>' . h($student['na
     . '<h2>Assignments</h2><nav class="exnav" id="exam-nav" aria-label="Assignments">';
 foreach ($exam['exercises'] as $ex) {
     $status = $student['answers'][$ex['number']]['status'] ?? null;
-    $classes = array_filter([$ex['number'] === $q ? 'current' : '', $status === 'correct' ? 'solved' : ($status !== null ? 'tried' : '')]);
+    $classes = array_filter([$ex['number'] === $q ? 'current' : '', $ex['feedback'] ? '' : 'manual',
+        !$ex['feedback'] ? '' : ($status === 'correct' ? 'solved' : ($status !== null ? 'tried' : ''))]);
     $sidebar .= '<a href="' . h($examUrl) . '?q=' . $ex['number'] . '" title="' . h($ex['title']) . '"'
         . ($classes ? ' class="' . implode(' ', $classes) . '"' : '')
         . ($ex['number'] === $q ? ' aria-current="page"' : '') . '>' . $ex['number'] . '</a>';
@@ -263,7 +268,7 @@ if ($isErd) {
 $savedAt = $student['answers'][$q]['savedAt'] ?? null;
 pageStart('Assignment ' . $q . ': ' . $exercise['title'], 'exam', $sidebar, !$isErd);
 ?>
-  <div class="breadcrumb"><?= h($exam['title']) ?> · Assignment <?= $q ?> of <?= $count ?> · <span id="exam-correct"><?= examScore($student) ?></span> of <?= $count ?> correct</div>
+  <div class="breadcrumb"><?= h($exam['title']) ?> · Assignment <?= $q ?> of <?= $count ?><?php if (array_filter(array_column($exam['exercises'], 'feedback'))): ?> · <span id="exam-correct"><?= examScore($student) ?></span> of <?= $count ?> correct<?php endif; ?></div>
   <h1><?= $q ?>. <?= h($exercise['title']) ?></h1>
   <?php if (isset($_GET['busy'])): ?>
     <div class="verdict error"><strong>Not submitted</strong> The server was busy. Wait a few seconds and press Submit exam again.</div>
@@ -277,9 +282,9 @@ pageStart('Assignment ' . $q . ': ' . $exercise['title'], 'exam', $sidebar, !$is
   <?php if ($isErd): ?>
     <textarea name="sql" id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Teams: TeamID PK, Name&#10;Players: PlayerID PK, Name, TeamID &gt; Teams"><?= h($sqlInput) ?></textarea>
     <div class="bar">
-      <button type="submit" name="action" value="check">Check</button>
+      <button type="submit" name="action" value="check"><?= $feedback ? 'Check' : 'Save' ?></button>
       <span id="autosave" class="autosave<?= $savedAt ? ' ok' : '' ?>" data-saved-at="<?= h(examTime($savedAt)) ?>"><?= $savedAt ? 'Saved ' . examTime($savedAt) : 'Not saved yet' ?></span>
-      <span class="hint">Ctrl+Enter / ⌘+Enter checks · your design is saved automatically</span>
+      <span class="hint">Ctrl+Enter / ⌘+Enter <?= $feedback ? 'checks' : 'saves' ?> · your design is saved automatically</span>
     </div>
   <?php else: ?>
     <textarea name="sql" id="sql" spellcheck="false" placeholder="SELECT ..."><?= h($sqlInput) ?></textarea>

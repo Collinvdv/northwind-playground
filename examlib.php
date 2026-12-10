@@ -54,6 +54,7 @@ function loadExamSet(string $slug): array
         $ex['ordered'] = $ex['ordered'] ?? false;
         $ex['columns'] = $ex['columns'] ?? false;
         $ex['points'] = $ex['points'] ?? EXAM_DEFAULT_POINTS;
+        $ex['feedback'] = $ex['feedback'] ?? true;   // false: Check only saves, no verdict; the teacher grades it
     }
     unset($ex);
     return $exam;

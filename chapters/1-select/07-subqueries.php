@@ -1,7 +1,7 @@
 <?php
 return [
     'title'   => 'Subqueries and CTEs',
-    'summary' => 'A query inside a query: scalar, IN, EXISTS, derived tables, correlated subqueries, WITH.',
+    'summary' => 'A query inside a query: scalar, IN, NOT IN, derived tables, correlated subqueries, WITH.',
     'intro'   => <<<'HTML'
 <h3>A query as a value</h3>
 <p>A subquery is a <code>SELECT</code> between parentheses inside another statement. When it returns exactly one value
@@ -10,19 +10,23 @@ return [
 FROM Products
 WHERE UnitPrice &gt; (SELECT AVG(UnitPrice) FROM Products);</code></pre>
 
-<h3>A query as a list: IN, NOT IN, EXISTS</h3>
+<h3>A query as a list: IN and NOT IN</h3>
 <p>When the subquery returns one column with many rows, use <code>IN</code>:</p>
 <pre><code>SELECT CompanyName
 FROM Customers
 WHERE CustomerID IN (SELECT CustomerID FROM Orders WHERE ShipCountry = 'Brazil');</code></pre>
-<p><code>NOT IN</code> finds the ones that are missing, but beware: if the subquery can return a <code>NULL</code>,
-<code>NOT IN</code> returns nothing at all. <code>NOT EXISTS</code> does not have that problem:</p>
-<pre><code>SELECT c.CompanyName
-FROM Customers AS c
-WHERE NOT EXISTS (SELECT 1 FROM Orders AS o WHERE o.CustomerID = c.CustomerID);</code></pre>
+<p><code>NOT IN</code> finds the ones that are missing:</p>
+<pre><code>SELECT CompanyName
+FROM Customers
+WHERE CustomerID NOT IN (SELECT CustomerID FROM Orders);</code></pre>
+<p>Beware: if the subquery can return a <code>NULL</code>, <code>NOT IN</code> returns nothing at all. Filter the
+<code>NULL</code>s out in the subquery when the column allows them:</p>
+<pre><code>SELECT FirstName, LastName
+FROM Employees
+WHERE EmployeeID NOT IN (SELECT ReportsTo FROM Employees WHERE ReportsTo IS NOT NULL);</code></pre>
 
 <h3>Correlated subqueries</h3>
-<p>The <code>EXISTS</code> example above uses <code>c.CustomerID</code> from the outer query inside the subquery: the subquery is
+<p>The subqueries above can be run on their own. A subquery can also use a column of the outer query: it is then
 run once per outer row. This is called <em>correlated</em>. It is the way to compare a row with its own group:</p>
 <pre><code>SELECT ProductName, CategoryID, UnitPrice
 FROM Products AS p
@@ -84,8 +88,8 @@ HTML,
         [
             'title'    => 'Customers without orders, again',
             'task'     => '<p>Show the <code>CompanyName</code> of the customers that never placed an order, this time with a subquery instead of a LEFT JOIN.</p>',
-            'hint'     => '<code>NOT EXISTS (SELECT 1 FROM Orders AS o WHERE o.CustomerID = c.CustomerID)</code> or <code>NOT IN</code>.',
-            'solution' => "SELECT c.CompanyName\nFROM Customers AS c\nWHERE NOT EXISTS (SELECT 1 FROM Orders AS o WHERE o.CustomerID = c.CustomerID);",
+            'hint'     => '<code>CustomerID NOT IN (SELECT CustomerID FROM Orders)</code>.',
+            'solution' => "SELECT CompanyName\nFROM Customers\nWHERE CustomerID NOT IN (SELECT CustomerID FROM Orders);",
         ],
         [
             'title'    => 'Countries without suppliers',
@@ -102,14 +106,14 @@ HTML,
         [
             'title'    => 'Employees without subordinates',
             'task'     => '<p>Show <code>FirstName</code> and <code>LastName</code> of the employees to whom nobody reports, i.e. no other employee has their <code>EmployeeID</code> in <code>ReportsTo</code>.</p>',
-            'hint'     => 'A correlated <code>NOT EXISTS</code> on the same table: <code>NOT EXISTS (SELECT 1 FROM Employees AS s WHERE s.ReportsTo = e.EmployeeID)</code>.',
-            'solution' => "SELECT e.FirstName, e.LastName\nFROM Employees AS e\nWHERE NOT EXISTS (SELECT 1 FROM Employees AS s WHERE s.ReportsTo = e.EmployeeID);",
+            'hint'     => '<code>NOT IN</code> on the same table. <code>ReportsTo</code> is <code>NULL</code> for the boss, so filter that out: <code>EmployeeID NOT IN (SELECT ReportsTo FROM Employees WHERE ReportsTo IS NOT NULL)</code>.',
+            'solution' => "SELECT FirstName, LastName\nFROM Employees\nWHERE EmployeeID NOT IN (SELECT ReportsTo FROM Employees WHERE ReportsTo IS NOT NULL);",
         ],
         [
             'title'    => 'Suppliers without discontinued products',
             'task'     => '<p>Show the <code>CompanyName</code> of the suppliers that have no discontinued product (<code>Discontinued = 1</code>). A supplier without any product would also qualify.</p>',
-            'hint'     => '<code>NOT EXISTS (SELECT 1 FROM Products AS p WHERE p.SupplierID = s.SupplierID AND p.Discontinued = 1)</code>.',
-            'solution' => "SELECT s.CompanyName\nFROM Suppliers AS s\nWHERE NOT EXISTS (SELECT 1 FROM Products AS p WHERE p.SupplierID = s.SupplierID AND p.Discontinued = 1);",
+            'hint'     => '<code>SupplierID NOT IN (SELECT SupplierID FROM Products WHERE Discontinued = 1)</code>.',
+            'solution' => "SELECT CompanyName\nFROM Suppliers\nWHERE SupplierID NOT IN (SELECT SupplierID FROM Products WHERE Discontinued = 1);",
         ],
         [
             'title'    => 'Product count in the SELECT list',
@@ -171,14 +175,14 @@ HTML,
         [
             'title'    => 'Products never ordered in 1998',
             'task'     => '<p>Show the <code>ProductName</code> of the products that do not appear in any order placed in 1998 (year of <code>Orders.OrderDate</code>).</p>',
-            'hint'     => 'The subquery needs two tables: <code>NOT EXISTS (SELECT 1 FROM OrderDetails AS od JOIN Orders AS o ON o.OrderID = od.OrderID WHERE od.ProductID = p.ProductID AND YEAR(o.OrderDate) = 1998)</code>.',
-            'solution' => "SELECT p.ProductName\nFROM Products AS p\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM OrderDetails AS od\n  JOIN Orders AS o ON o.OrderID = od.OrderID\n  WHERE od.ProductID = p.ProductID AND YEAR(o.OrderDate) = 1998\n);",
+            'hint'     => 'The subquery needs two tables: <code>ProductID NOT IN (SELECT od.ProductID FROM OrderDetails AS od JOIN Orders AS o ON o.OrderID = od.OrderID WHERE YEAR(o.OrderDate) = 1998)</code>.',
+            'solution' => "SELECT ProductName\nFROM Products\nWHERE ProductID NOT IN (\n  SELECT od.ProductID\n  FROM OrderDetails AS od\n  JOIN Orders AS o ON o.OrderID = od.OrderID\n  WHERE YEAR(o.OrderDate) = 1998\n);",
         ],
         [
             'title'    => 'Customers who never bought seafood',
             'task'     => '<p>Show the <code>CompanyName</code> of the customers that never ordered a product of the category named <code>Seafood</code>. Customers that never placed any order also qualify.</p>',
-            'hint'     => 'Inside <code>NOT EXISTS</code>, join <code>Orders</code>, <code>OrderDetails</code>, <code>Products</code> and <code>Categories</code>, and correlate on <code>o.CustomerID = c.CustomerID</code>.',
-            'solution' => "SELECT c.CompanyName\nFROM Customers AS c\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM Orders AS o\n  JOIN OrderDetails AS od ON od.OrderID = o.OrderID\n  JOIN Products AS p ON p.ProductID = od.ProductID\n  JOIN Categories AS ca ON ca.CategoryID = p.CategoryID\n  WHERE o.CustomerID = c.CustomerID AND ca.CategoryName = 'Seafood'\n);",
+            'hint'     => '<code>CustomerID NOT IN (...)</code>: the subquery joins <code>Orders</code>, <code>OrderDetails</code>, <code>Products</code> and <code>Categories</code> and returns the <code>CustomerID</code> of every Seafood order.',
+            'solution' => "SELECT CompanyName\nFROM Customers\nWHERE CustomerID NOT IN (\n  SELECT o.CustomerID\n  FROM Orders AS o\n  JOIN OrderDetails AS od ON od.OrderID = o.OrderID\n  JOIN Products AS p ON p.ProductID = od.ProductID\n  JOIN Categories AS ca ON ca.CategoryID = p.CategoryID\n  WHERE ca.CategoryName = 'Seafood'\n);",
         ],
         [
             'title'    => 'Customers above the average customer total',
