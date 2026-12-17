@@ -27,6 +27,10 @@ $set = in_array($_GET['set'] ?? '', $sets, true) ? (string) $_GET['set'] : $sets
 $base = 'exam-admin.php?set=' . $set;
 $exam = loadExamSet($set);
 $count = count($exam['exercises']);
+// The exam may run on another database than the course (see exampage.php).
+if (!empty($exam['database'])) {
+    $config = databaseConfig($config, (string) $exam['database']);
+}
 
 if ($config['EXAM_ADMIN_PASS'] === '') {
     http_response_code(403);

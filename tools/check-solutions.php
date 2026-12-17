@@ -31,8 +31,26 @@ $sets = array_map(fn($l) => ['number' => $l['label']] + $l, loadLessons());
 foreach (glob(dirname(__DIR__) . '/exam-sets/*.php') ?: [] as $file) {
     $sets[] = loadExamSet(basename($file, '.php')) + ['number' => 'E', 'examples' => [], 'runnable' => true];
 }
+$courseConfig = $config;
+$courseDb = [$pdo, $schema];
 foreach ($sets as $chapter) {
     echo ($chapter['number'] === 'E' ? '' : "Lesson {$chapter['number']}: "), $chapter['title'], "\n";
+    // An exam set with 'database' => '...' runs on that database.
+    $config = empty($chapter['database']) ? $courseConfig : databaseConfig($courseConfig, (string) $chapter['database']);
+    if ($config['DB_NAME'] === $courseConfig['DB_NAME']) {
+        [$pdo, $schema] = $courseDb;
+    } else {
+        echo "  database ", $config['DB_NAME'], "\n";
+        try {
+            $pdo = connect($config);
+            rememberConnectionId($pdo);
+            $schema = loadSchema($pdo, $config['DB_NAME']);
+        } catch (PDOException $e) {
+            $failures++;
+            echo "  FAIL cannot connect to ", $config['DB_NAME'], ": ", $e->getMessage(), "\n";
+            continue;
+        }
+    }
     // <erd> diagrams in the theory, notes and tasks must be readable.
     $html = ($chapter['intro'] ?? '') . implode('', array_column($chapter['examples'], 'note')) . implode('', array_column($chapter['exercises'], 'task'));
     if (preg_match_all('/<div class="erd-error">(.*?)<\/div>/s', lessonHtml($html, $schema), $bad)) {

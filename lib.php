@@ -75,6 +75,31 @@ function loadConfig(): array
 
 $config = loadConfig();
 
+/**
+ * The connection settings of another database than the course database, for
+ * an exam set with 'database' => 'school'. Read from <NAME>_DB_HOST, _DB_PORT,
+ * _DB_NAME, _DB_USER and _DB_PASS (SCHOOL_DB_NAME, ...) in .env or the
+ * environment; what is not set is the same as for the course database, and
+ * the database name is then the given name itself.
+ */
+/** Databases next to the course database that the playground offers with ?db=<name> (see databaseConfig()). */
+const EXTRA_DATABASES = ['school'];
+
+function databaseConfig(array $config, string $database): array
+{
+    $dotenv = loadDotEnv(__DIR__ . '/.env');
+    $prefix = strtoupper(preg_replace('/\W+/', '_', $database)) . '_';
+    foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $key) {
+        $value = ($dotenv[$prefix . $key] ?? '') ?: (getenv($prefix . $key) ?: '');
+        if ($value !== '') {
+            $config[$key] = $value;
+        } elseif ($key === 'DB_NAME') {
+            $config[$key] = $database;
+        }
+    }
+    return $config;
+}
+
 // ---------------------------------------------------------------------------
 // Database
 // ---------------------------------------------------------------------------
@@ -727,7 +752,9 @@ function normalizeRows(array $rows): array
  */
 function expectedResult(PDO $pdo, array $exercise): array
 {
-    $key = 'northwind-expected-' . md5($exercise['solution']);
+    global $config;
+    // The database is part of the key: an exam may run on another one (databaseConfig()).
+    $key = 'northwind-expected-' . md5($config['DB_HOST'] . '/' . $config['DB_NAME'] . '/' . $exercise['solution']);
     $cached = cacheGet($key, EXPECTED_CACHE_TTL);
     if (is_array($cached) && isset($cached['columns'], $cached['rows'])) {
         return $cached;
@@ -865,7 +892,7 @@ function renderCheck(array $check, bool $showExpected = true): string
  * URL is the only one students can open). assets/erd.js adds hover
  * highlighting, "Fit to window", "Save .svg" and the dialog buttons.
  *
- * ERD_LAYOUT is a hand-made layout for Northwind: every foreign key joins two
+ * ERD_LAYOUT is a hand-made layout for Northwind and for School: every foreign key joins two
  * neighbouring columns (or a table with itself), so no line crosses a box.
  * Tables that are not in it are appended in extra columns.
  */
@@ -878,6 +905,16 @@ const ERD_LAYOUT = [
     ['Customers', 'Employees'],
     ['CustomerCustomerDemo', 'EmployeeTerritories'],
     ['CustomerDemographics', 'Territories', 'Region'],
+    // The school database (School.sql). Tables that a database does not have are skipped,
+    // so both layouts can live in one list.
+    ['Clubs'],
+    ['StudentClubs', 'Payments'],
+    ['Students'],
+    ['Enrollments', 'Programs'],
+    ['Courses'],
+    ['CourseTeachers', 'Departments', 'Lessons'],
+    ['Teachers', 'Rooms'],
+    ['Campuses'],
 ];
 
 const ERD_BOX_W = 220;   // width of a table box

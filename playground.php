@@ -13,7 +13,13 @@ require __DIR__ . '/lib.php';
 
 $exam = defined('EXAM_MODE') && EXAM_MODE;
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
-$defaultSql = $exam ? '' : "SELECT * FROM Customers LIMIT 10;";
+// ?db=school: the playground on another database (EXTRA_DATABASES in lib.php). Not on exam.php.
+$courseDb = $config['DB_NAME'];
+$db = !$exam && in_array($_GET['db'] ?? '', EXTRA_DATABASES, true) ? (string) $_GET['db'] : '';
+if ($db !== '') {
+    $config = databaseConfig($config, $db);
+}
+$defaultSql = $exam ? '' : ($db === 'school' ? "SELECT * FROM Students LIMIT 10;" : ($db === '' ? "SELECT * FROM Customers LIMIT 10;" : ''));
 $sqlInput = $isPost ? ($_POST['sql'] ?? '') : ($_GET['sql'] ?? $defaultSql);
 $sqlInput = normalizeSql((string) $sqlInput);
 
@@ -48,6 +54,15 @@ if (isFetchRequest()) {
 
 pageStart($exam ? 'Exam' : 'Playground', $exam ? 'exam' : 'playground', renderSchemaSidebar($schema, [], $exam), true);
 ?>
+  <?php if (!$exam && EXTRA_DATABASES): ?>
+  <p class="dbswitch">Database:
+    <?php foreach (array_merge([''], EXTRA_DATABASES) as $name): ?>
+      <?php if ($name === $db): ?><strong><?= h($name === '' ? $courseDb : $name) ?></strong>
+      <?php else: ?><a href="playground.php<?= $name === '' ? '' : '?db=' . rawurlencode($name) ?>"><?= h($name === '' ? $courseDb : $name) ?></a>
+      <?php endif; ?>
+    <?php endforeach; ?>
+  </p>
+  <?php endif; ?>
   <form method="post" id="sqlform" class="sqlform">
     <textarea name="sql" id="sql" spellcheck="false" placeholder="SELECT ..."><?= h($sqlInput) ?></textarea>
     <div class="bar">

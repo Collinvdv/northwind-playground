@@ -144,7 +144,8 @@
         resultsBox.innerHTML = html;
         var verdict = resultsBox.querySelector('.verdict');
         if (verdict && verdict.scrollIntoView) verdict.scrollIntoView({ block: 'nearest' });
-        if (verdict && verdict.classList.contains('correct')) confetti();
+        // No confetti during an exam (the exam pages have the #exam-nav list).
+        if (verdict && verdict.classList.contains('correct') && !document.getElementById('exam-nav')) confetti();
       });
     });
   }

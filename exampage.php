@@ -32,6 +32,10 @@ require_once __DIR__ . '/examlib.php';
 
 $examUrl = basename((string) $_SERVER['SCRIPT_NAME']);   // the exam page that included this file
 $exam = loadExamSet($set);
+// 'database' => 'school' in the exam set: queries, table list and diagram of that database instead of the course database.
+if (!empty($exam['database'])) {
+    $config = databaseConfig($config, (string) $exam['database']);
+}
 examMigrateLegacy($set);
 $count = count($exam['exercises']);
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -138,6 +142,11 @@ if ($submitted !== null) {
       <?php else: ?>
         <pre><code><?= h($a['sql']) ?></code></pre>
         <?= $ex['type'] === 'erd' ? renderErdPreview((string) $a['sql']) : '' ?>
+      <?php endif; ?>
+      <?php if (!empty($exam['show_solutions'])): // 'show_solutions' => true in the exam set: the model answer under what was handed in ?>
+        <h3>Solution</h3>
+        <pre><code><?= h($ex['solution']) ?></code></pre>
+        <?= $ex['type'] === 'erd' ? renderErdPreview((string) $ex['solution']) : '' ?>
       <?php endif; ?>
     <?php endforeach; ?>
   </div>
@@ -268,7 +277,7 @@ if ($isErd) {
 $savedAt = $student['answers'][$q]['savedAt'] ?? null;
 pageStart('Assignment ' . $q . ': ' . $exercise['title'], 'exam', $sidebar, !$isErd);
 ?>
-  <div class="breadcrumb"><?= h($exam['title']) ?> · Assignment <?= $q ?> of <?= $count ?><?php if (array_filter(array_column($exam['exercises'], 'feedback'))): ?> · <span id="exam-correct"><?= examScore($student) ?></span> of <?= $count ?> correct<?php endif; ?></div>
+  <div class="breadcrumb"><?= h($exam['title']) ?> · Assignment <?= $q ?> of <?= $count ?><?php if (array_filter(array_column($exam['exercises'], 'feedback'))): ?> · <span id="exam-correct"><?= examScore($student) ?></span> of <?= count(array_filter(array_column($exam['exercises'], 'feedback'))) ?> correct<?php endif; ?></div>
   <h1><?= $q ?>. <?= h($exercise['title']) ?></h1>
   <?php if (isset($_GET['busy'])): ?>
     <div class="verdict error"><strong>Not submitted</strong> The server was busy. Wait a few seconds and press Submit exam again.</div>

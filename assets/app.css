@@ -401,3 +401,11 @@ button.danger { background:var(--errbg); color:var(--err); border:1px solid #fec
 .admin-days a { padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); text-decoration:none; color:var(--text); font-size:13px; }
 .admin-days a.current { background:var(--accent); border-color:var(--accent); color:#fff; }
 .admin-days a small { color:inherit; opacity:.7; }
+
+/* Line between the English and the Dutch text of an exam task. */
+hr.lang { border:0; border-top:2px solid #9ca3af; margin:20px 0; }
+
+/* Playground: choice between the course database and the extra ones (?db=school). */
+.dbswitch { margin:0 0 10px; font-size:13px; color:var(--muted); }
+.dbswitch a, .dbswitch strong { margin-left:8px; }
+.dbswitch strong { color:var(--text); }

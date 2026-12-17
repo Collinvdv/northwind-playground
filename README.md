@@ -19,7 +19,7 @@ Files:
 - `playground.php` – free SQL editor (any reading query, several statements)
 - `exam.php` – exam mode: the playground without navigation (see below)
 - `erd-draw.php` – free drawing: the diagram editor without a task or a check; the drawing stays in the student's browser and can be saved as a text file
-- `exam-groupby.php`, `exam-innerjoin.php`, `exam-dsps.php`, `exam-gscm.php`, `exam-erd.php` – graded exams (GROUP BY, INNER JOIN, DSPS test 2: joins and subqueries, GSCM: INNER JOIN, ERD: one design from a briefing): login, 4 to 9 assignments with Check, autosave, submit (see below). Each is a few lines that name an exam set
+- `exam-groupby.php`, `exam-innerjoin.php`, `exam-dsps.php`, `exam-gscm.php`, `exam-erd.php`, `exam-final.php` – graded exams (GROUP BY, INNER JOIN, DSPS test 2: joins and subqueries, GSCM: INNER JOIN, ERD: one design from a briefing, final: twelve queries and one ERD): login, 4 to 9 assignments with Check, autosave, submit (see below). Each is a few lines that name an exam set
 - `exampage.php` – the exam page itself, shared by those two (not a URL of its own: answers 404)
 - `exam-admin.php` – teacher page of the exams (`?set=` picks one): who solved what, queries and results
 - `examlib.php` – shared code of the two exam pages (login, storing answers, points)
@@ -38,6 +38,7 @@ Files:
 - `tools/check-solutions.php` – command line: runs every reference solution
 - `tools/load-test.php` – command line: simulates a classroom pressing Check at once
 - `Northwind.sql` – the MySQL dump (tables, data, views, procedures)
+- `School.sql` – the school database of the final exam (13 tables, made-up data), written by `tools/make-school.php`
 - `.env` – database connection (host, name, user, password). Not for git.
 - `.env.example` – same without the password
 - `.htaccess` – stops Apache from serving `.env`, `*.sql` and this README;
@@ -220,6 +221,10 @@ The same type works in an exam set (`exam-sets/*.php`): the drawing is
 autosaved like a query, and the teacher page shows the student's diagram next
 to the model design.
 
+An exam set with `'show_solutions' => true` shows, after **Submit exam**, the
+model answer under each answer the student handed in (`exam-sets/final.php`).
+Without it the student only sees their own answers.
+
 In an exam set an exercise may have `'feedback' => false`: the button is then
 **Save** instead of Check and the student gets no verdict (a verdict names the
 first difference with the model design, which guides). Use it for a design
@@ -296,6 +301,55 @@ on the same page, so `exam.php` is the only URL the students need (whitelist
 it alone; `erd.php` is not used during the exam). Hand out
 `https://<your-site>/exam.php` during the exam; the course itself stays online
 at the other URLs, so hide or rename it if students must not open it.
+
+## Another database for an exam
+
+An exam set with `'database' => 'school'` (`exam-sets/final.php`) runs on the
+**school** database instead of Northwind: the queries, the table list in the
+left panel and the "Diagram (ERD)" popup of that exam page all use it, so the
+students meet a database they did not practise on. The course, the playground
+and the other exams stay on Northwind.
+
+`School.sql` is a made-up university college with the same number of tables
+as Northwind (13): `Departments`, `Teachers` (with `ReportsTo` to itself),
+`Programs`, `Students`, `Courses`, `CourseTeachers`, `Campuses`, `Rooms`,
+`Lessons`, `Enrollments` (grades out of 20, `NULL` for the running year),
+`Clubs`, `StudentClubs` and `Payments`. About 320 students, 2600 enrollments
+and 850 payments. `php tools/make-school.php` writes the file again; the data
+is the same on every run (fixed seed), so the model answers keep their rows.
+
+Setting it up:
+
+- **ddev:** `ddev restart` imports `School.sql` when the database is not there
+  yet and gives `northwind_ro` read access.
+- **Own server:** `mysql -u root -p < School.sql`, then `setup.sql` (it grants
+  `SELECT` on `school.*` to the read-only user).
+- **Shared hosting (webhosting.be):** make a second database in the control
+  panel, import `School.sql` into it with phpMyAdmin (select the database
+  first, or delete the `CREATE DATABASE` and `USE` lines), and put its name
+  and login in `.env`:
+
+  ```
+  SCHOOL_DB_HOST=ID291816_school.db.webhosting.be
+  SCHOOL_DB_NAME=ID291816_school
+  SCHOOL_DB_USER=ID291816_school
+  SCHOOL_DB_PASS=...
+  ```
+
+  What is left out is the same as the `DB_*` setting of the course database;
+  without `SCHOOL_DB_NAME` the database is called `school`. Give that user
+  `SELECT` only.
+
+**Playground.** `playground.php?db=school` is the playground on the school
+database (table list, diagram popup, autocomplete); the line "Database:
+northwind · school" above the editor switches. Which names are allowed is
+`EXTRA_DATABASES` in `lib.php`; empty that list to hide the school database
+from the students until the exam. `exam.php` ignores `?db=`.
+
+`php tools/check-solutions.php` connects to the database of each exam set, so
+it tells you when the school database cannot be reached. For yet another
+database: import it, write `'database' => 'name'` in the exam set and set
+`NAME_DB_*` in `.env`.
 
 ## Graded exams: GROUP BY and INNER JOIN
 

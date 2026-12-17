@@ -16,3 +16,5 @@ hooks:
   post-start:
     # First start only: import the Northwind dump and create the read-only user.
     - exec: 'mysql -uroot -proot -hdb -e "USE northwind" 2>/dev/null || (mysql -uroot -proot -hdb < /var/www/html/Northwind.sql && mysql -uroot -proot -hdb < /var/www/html/setup.sql && echo "Northwind imported")'
+    # The school database of the final exam (School.sql), also only when it is not there yet.
+    - exec: 'mysql -uroot -proot -hdb -e "USE school" 2>/dev/null || (mysql -uroot -proot -hdb < /var/www/html/School.sql && mysql -uroot -proot -hdb -e "GRANT SELECT, SHOW VIEW ON school.* TO northwind_ro@\"%\"; FLUSH PRIVILEGES;" && echo "School imported")'
