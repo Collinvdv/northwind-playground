@@ -225,6 +225,12 @@ An exam set with `'show_solutions' => true` shows, after **Submit exam**, the
 model answer under each answer the student handed in (`exam-sets/final.php`).
 Without it the student only sees their own answers.
 
+`'attempts' => 10` in an exam set lets a student take the exam again: the
+submitted page gets a **Start again** button until the attempts of that day
+are used (`0`: no limit). An assignment without verdict that has a saved
+answer is blue in the left panel. An earlier attempt stays in the student's file (`previous`); the
+teacher page shows the current one (`exam-sets/final-test.php`).
+
 `'type' => 'write'` is an assignment whose answer changes the database
 (CREATE TABLE, INSERT, UPDATE, DELETE): the database is read-only, so the
 text is stored, never run, and graded by the teacher (`exam-sets/final-test.php`,

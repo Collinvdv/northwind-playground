@@ -123,6 +123,15 @@ $submitted = $student['submitted'] ?? null;
 // ---------------------------------------------------------------------------
 // Submitted: nothing can change any more, show what was handed in.
 // ---------------------------------------------------------------------------
+$attempt = examAttempt($student);
+$maxAttempts = $exam['attempts'];                       // 0: no limit
+$mayRestart = $maxAttempts === 0 || $attempt < $maxAttempts;
+$attemptLabel = $maxAttempts === 1 ? '' : 'Attempt ' . $attempt . ($maxAttempts > 1 ? ' of ' . $maxAttempts : '');
+if ($submitted !== null && $isPost && $action === 'restart' && $mayRestart) {
+    examRestart($set, $id, $exam['attempts']);
+    header('Location: ' . $examUrl . '?q=1', true, 303);
+    exit;
+}
 if ($submitted !== null) {
     if ($isPost && $action === 'save') {
         sendSaveJson(['ok' => false, 'error' => 'the exam is submitted'], 409);
@@ -134,7 +143,15 @@ if ($submitted !== null) {
     ?>
   <div class="exam-done">
     <h1><?= h($exam['title']) ?></h1>
-    <p class="verdict correct"><strong>Submitted</strong> <?= h($student['name']) ?> (<?= h($student['email']) ?>) · <?= date('d/m/Y H:i:s', strtotime($submitted)) ?>. You can close this page.</p>
+    <p class="verdict correct"><strong>Submitted</strong> <?= h($student['name']) ?> (<?= h($student['email']) ?>) · <?= date('d/m/Y H:i:s', strtotime($submitted)) ?>.<?= $attemptLabel !== '' ? ' ' . $attemptLabel . '.' : ' You can close this page.' ?></p>
+    <?php if ($maxAttempts !== 1 && $mayRestart): ?>
+    <form method="post" class="exam-restart" onsubmit="return confirm('Start again with an empty exam? This attempt stays stored, but you cannot change it any more.');">
+      <button type="submit" name="action" value="restart">Start again</button>
+      <span class="hint"><?= $maxAttempts === 0 ? 'As often as you like.' : 'You have ' . ($maxAttempts - $attempt) . ' more attempt' . ($maxAttempts - $attempt === 1 ? '' : 's') . ' today.' ?> You start with an empty exam.</span>
+    </form>
+    <?php elseif ($maxAttempts > 1): ?>
+    <p class="hint">That was your last attempt for today.</p>
+    <?php endif; ?>
     <?php foreach ($exam['exercises'] as $ex): $a = $student['answers'][$ex['number']] ?? null; ?>
       <h2><?= $ex['number'] ?>. <?= h($ex['title']) ?></h2>
       <?php if ($a === null || trim((string) ($a['sql'] ?? '')) === ''): ?>
@@ -274,7 +291,9 @@ $sidebar = '<h2>Student</h2><div class="exam-student"><strong>' . h($student['na
     . '<h2>Assignments</h2><nav class="exnav" id="exam-nav" aria-label="Assignments">';
 foreach ($exam['exercises'] as $ex) {
     $status = $student['answers'][$ex['number']]['status'] ?? null;
+    // Without a verdict there is no ✓: an assignment that has an answer is blue ('done'), so the student sees what is left.
     $classes = array_filter([$ex['number'] === $q ? 'current' : '', $ex['feedback'] ? '' : 'manual',
+        !$ex['feedback'] && trim((string) ($student['answers'][$ex['number']]['sql'] ?? '')) !== '' ? 'done' : '',
         !$ex['feedback'] ? '' : ($status === 'correct' ? 'solved' : ($status !== null ? 'tried' : ''))]);
     $sidebar .= '<a href="' . h($examUrl) . '?q=' . $ex['number'] . '" title="' . h($ex['title']) . '"'
         . ($classes ? ' class="' . implode(' ', $classes) . '"' : '')
@@ -294,7 +313,7 @@ if ($isErd) {
 $savedAt = $student['answers'][$q]['savedAt'] ?? null;
 pageStart('Assignment ' . $q . ': ' . $exercise['title'], 'exam', $sidebar, !$isErd);
 ?>
-  <div class="breadcrumb"><?= h($exam['title']) ?> · Assignment <?= $q ?> of <?= $count ?><?php if (array_filter(array_column($exam['exercises'], 'feedback'))): ?> · <span id="exam-correct"><?= examScore($student) ?></span> of <?= count(array_filter(array_column($exam['exercises'], 'feedback'))) ?> correct<?php endif; ?></div>
+  <div class="breadcrumb"><?= h($exam['title']) ?><?= $attemptLabel !== '' ? ' · ' . $attemptLabel : '' ?> · Assignment <?= $q ?> of <?= $count ?><?php if (array_filter(array_column($exam['exercises'], 'feedback'))): ?> · <span id="exam-correct"><?= examScore($student) ?></span> of <?= count(array_filter(array_column($exam['exercises'], 'feedback'))) ?> correct<?php endif; ?></div>
   <h1><?= $q ?>. <?= h($exercise['title']) ?></h1>
   <?php if (isset($_GET['busy'])): ?>
     <div class="verdict error"><strong>Not submitted</strong> The server was busy. Wait a few seconds and press Submit exam again.</div>
@@ -304,7 +323,7 @@ pageStart('Assignment ' . $q . ': ' . $exercise['title'], 'exam', $sidebar, !$is
     <?= lessonHtml($exercise['task'], $schema) ?>
   </div>
 
-  <form method="post" id="sqlform" class="sqlform<?= $isErd ? ' erdform' : '' ?>" data-store-key="nw.exam.<?= h($set) ?>.<?= h($id) ?>.<?= $q ?>">
+  <form method="post" id="sqlform" class="sqlform<?= $isErd ? ' erdform' : '' ?>" data-store-key="nw.exam.<?= h($set) ?>.<?= h($id) ?>.<?= $attempt > 1 ? 'a' . $attempt . '.' : '' ?><?= $q ?>">
   <?php if ($isErd): ?>
     <textarea name="sql" id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Teams: TeamID PK, Name&#10;Players: PlayerID PK, Name, TeamID &gt; Teams"><?= h($sqlInput) ?></textarea>
     <div class="bar">

@@ -40,6 +40,12 @@
     return body;
   }
 
+  // An assignment without verdict turns blue in the left panel once it has a saved answer.
+  function markDone(sql) {
+    var current = document.querySelector('#exam-nav a.current.manual');
+    if (current) current.classList.toggle('done', sql.trim() !== '');
+  }
+
   function save() {
     var sql = text();
     if (saving || pending !== null || sql === saved) return;
@@ -54,6 +60,7 @@
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok || !data.ok) throw new Error(data.error || 'server busy (HTTP ' + res.status + ')');
         saved = sql;
+        markDone(sql);
         if (text() === saved) show('Saved ' + data.savedAt, 'ok');
         else show('Unsaved changes', 'dirty');
       });
@@ -104,6 +111,7 @@
     var state = document.getElementById('exam-state');
     if (state && pending !== null) {
       saved = pending;
+      markDone(saved);
       if (text() === saved) show('Saved ' + state.dataset.savedAt, 'ok');
       var current = document.querySelector('#exam-nav a.current');
       if (current && state.dataset.status) {

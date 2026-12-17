@@ -24,10 +24,12 @@ return [
     'password' => 'finaltest',
     // After Submit exam the student sees every model answer under their own answer.
     'show_solutions' => true,
+    // A student may take this exam as often as they like (0 = no limit): after Submit there is a "Start again" button.
+    'attempts' => 0,
     // No verdict on any assignment: Save stores the answer and shows the student's own result, never right or wrong.
     'feedback' => false,
     'intro' => '<p>This is a <strong>test exam</strong>: it does not count. Seventeen assignments, 125 points: twelve queries (1 to 4 are 4 points each, 5 to 8 are 6 points each, 9 to 12 are 10 points each), one ERD (assignment 13, 20 points) and four written assignments (14 is 10 points, 15 to 17 are 5 points each). '
-        . 'After <strong>Submit exam</strong> you see the solutions.</p>'
+        . 'After <strong>Submit exam</strong> you see the solutions, and you can start again as often as you like. An assignment you saved turns blue in the list on the left.</p>'
         . '<p><strong>Queries:</strong> write one query per assignment and press <strong>Save</strong>. You see the result of your own query, but <strong>not whether it is correct</strong>. '
         . 'You may save as often as you like; what is in the editor when you submit counts. '
         . 'Give the columns in the order the assignment asks; column names (aliases) are free. '
@@ -36,7 +38,7 @@ return [
         . '<p><strong>Written (new):</strong> assignments 14 to 17 ask for statements that change the database: CREATE TABLE, INSERT, UPDATE and DELETE. The database is read-only, so they are <strong>not run</strong> and there is no check: write them as well as you can and press <strong>Save</strong>.</p>'
         . '<hr class="lang">'
         . '<p lang="nl"><em>Nederlands:</em> Dit is een <strong>proefexamen</strong>: het telt niet mee. Zeventien opdrachten, 125 punten: twaalf query\'s (1 tot 4 elk 4 punten, 5 tot 8 elk 6 punten, 9 tot 12 elk 10 punten), één ERD (opdracht 13, 20 punten) en vier schrijfopdrachten (14 is 10 punten, 15 tot 17 elk 5 punten). '
-        . 'Elke opdracht staat er in het Engels en in het Nederlands. Na <strong>Submit exam</strong> zie je de oplossingen.</p>'
+        . 'Elke opdracht staat er in het Engels en in het Nederlands. Na <strong>Submit exam</strong> zie je de oplossingen, en je kan zo vaak opnieuw beginnen als je wil. Een opdracht die je bewaard hebt, wordt blauw in de lijst links.</p>'
         . '<p lang="nl"><strong>Query\'s:</strong> schrijf één query per opdracht en druk op <strong>Save</strong>. Je ziet het resultaat van je eigen query, maar <strong>niet of ze juist is</strong>. '
         . 'Je mag zo vaak bewaren als je wil; wat in de editor staat wanneer je indient, telt. '
         . 'Geef de kolommen in de volgorde die de opdracht vraagt; kolomnamen (aliassen) zijn vrij. '

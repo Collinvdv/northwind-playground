@@ -19,6 +19,8 @@
  *               checkedSql, status, message, at, attempts, everCorrect (last Check),
  *               override {points, note, at} (set by the teacher)
  *   history[]   every Check: q, at, status, message, sql, final
+ *   previous[]  earlier attempts of an exam that may be taken again ('attempts' in
+ *               the exam set): started, submitted, answers (see examRestart())
  */
 
 declare(strict_types=1);
@@ -58,6 +60,9 @@ function loadExamSet(string $slug): array
         $ex['feedback'] = ($ex['feedback'] ?? $exam['feedback'] ?? true) && $ex['type'] !== 'write';   // false: Check only saves, no verdict; the teacher grades it
     }
     unset($ex);
+    // How often a student may take the exam on one day: after Submit they can start again (examRestart()).
+    // 1 (default): once. 0: as often as they like.
+    $exam['attempts'] = max(0, (int) ($exam['attempts'] ?? 1));
     return $exam;
 }
 
@@ -436,6 +441,32 @@ function examFinalize(string $set, string $id, array $exam, PDO $pdo): array
         $d['submitted'] = $d['submitted'] ?? date('c');
         return $d;
     }, 'submit');
+}
+
+/** Which attempt the student is on: 1, or more after examRestart(). */
+function examAttempt(array $student): int
+{
+    return count($student['previous'] ?? []) + 1;
+}
+
+/**
+ * Start the exam again after Submit (an exam set with 'attempts' => n): the
+ * submitted attempt moves to previous[] with its answers and points, and the
+ * student gets an empty exam. Nothing happens when the exam is not submitted
+ * or no attempt is left ($maxAttempts 0: no limit).
+ */
+function examRestart(string $set, string $id, int $maxAttempts): array
+{
+    return examUpdate($set, $id, function (array $d) use ($maxAttempts) {
+        if (($d['submitted'] ?? null) === null || ($maxAttempts > 0 && examAttempt($d) >= $maxAttempts)) {
+            return $d;
+        }
+        $d['previous'][] = ['started' => $d['started'] ?? null, 'submitted' => $d['submitted'], 'answers' => $d['answers'] ?? []];
+        $d['answers'] = [];
+        $d['submitted'] = null;
+        $d['started'] = date('c');
+        return $d;
+    }, 'restart');
 }
 
 // ---------------------------------------------------------------------------
