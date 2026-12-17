@@ -152,8 +152,31 @@ if ($submitted !== null) {
     <?php elseif ($maxAttempts > 1): ?>
     <p class="hint">That was your last attempt for today.</p>
     <?php endif; ?>
+    <?php
+    // 'show_results' => true in the exam set: after Submit the student sees per query whether it was correct, and the score.
+    $showResults = !empty($exam['show_results']);
+    if ($showResults):
+        $auto = array_values(array_filter($exam['exercises'], fn(array $ex) => $ex['type'] === 'sql'));
+        $right = array_filter($auto, fn(array $ex) => ($student['answers'][$ex['number']]['status'] ?? '') === 'correct');
+        $byHand = count($exam['exercises']) - count($auto);
+    ?>
+    <p class="verdict"><strong>Your result</strong> <?= count($right) ?> of <?= count($auto) ?> queries correct ·
+      <?= examNum((float) array_sum(array_column($right, 'points'))) ?> of <?= examNum((float) array_sum(array_column($auto, 'points'))) ?> points on the queries.
+      <?php if ($byHand): ?><?= $byHand ?> assignment<?= $byHand === 1 ? ' is' : 's are' ?> not checked automatically: compare your answer with the solution.<?php endif; ?></p>
+    <?php endif; ?>
     <?php foreach ($exam['exercises'] as $ex): $a = $student['answers'][$ex['number']] ?? null; ?>
       <h2><?= $ex['number'] ?>. <?= h($ex['title']) ?></h2>
+      <?php if ($showResults): $answered = $a !== null && trim((string) ($a['sql'] ?? '')) !== ''; $st = (string) ($a['status'] ?? ''); ?>
+        <?php if ($ex['type'] !== 'sql'): ?>
+          <p class="verdict"><strong>Not checked automatically</strong> Compare your answer with the solution below.</p>
+        <?php elseif (!$answered): ?>
+          <p class="verdict wrong"><strong>Not correct</strong> No answer.</p>
+        <?php elseif ($st === 'correct'): ?>
+          <p class="verdict correct"><strong>Correct</strong></p>
+        <?php else: ?>
+          <p class="verdict <?= $st === 'wrong' ? 'wrong' : 'error' ?>"><strong>Not correct</strong> <?= h((string) ($a['message'] ?? '')) ?></p>
+        <?php endif; ?>
+      <?php endif; ?>
       <?php if ($a === null || trim((string) ($a['sql'] ?? '')) === ''): ?>
         <p class="hint">No answer.</p>
       <?php else: ?>

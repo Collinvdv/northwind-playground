@@ -223,7 +223,10 @@ to the model design.
 
 An exam set with `'show_solutions' => true` shows, after **Submit exam**, the
 model answer under each answer the student handed in (`exam-sets/final.php`).
-Without it the student only sees their own answers.
+Without it the student only sees their own answers. `'show_results' => true`
+adds, on that same page, per query Correct or Not correct with the reason, and
+the score on top (`exam-sets/final-test.php`); designs and written assignments
+are not checked automatically and say so.
 
 `'attempts' => 10` in an exam set lets a student take the exam again: the
 submitted page gets a **Start again** button until the attempts of that day
