@@ -287,8 +287,8 @@ $sidebar .= '</nav>'
 if ($isErd) {
     $sidebar .= renderErdHelp();
 } else {
-    $mentioned = mentionedTables($schema, strip_tags($exercise['task']));
-    $sidebar .= renderSchemaSidebar($schema, $mentioned, true);
+    // No highlighted tables in an exam: which tables an assignment needs is part of the question.
+    $sidebar .= renderSchemaSidebar($schema, [], true);
 }
 
 $savedAt = $student['answers'][$q]['savedAt'] ?? null;
