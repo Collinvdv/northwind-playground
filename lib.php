@@ -70,21 +70,35 @@ function loadConfig(): array
         'DB_PASS' => $setting('DB_PASS', 'northwind'),
         'DB_SLOTS' => max(1, (int) $setting('DB_SLOTS', (string) DB_SLOTS_DEFAULT)),
         'EXAM_ADMIN_PASS' => $setting('EXAM_ADMIN_PASS', ''),   // empty: exam-admin.php is off
+        // The course pages show every table but those of the extra sets (EXTRA_DATABASES).
+        'TABLES' => null,
+        'HIDE_TABLES' => array_merge(...array_values(array_column(EXTRA_DATABASES, 'tables'))),
     ];
 }
+
+/**
+ * Extra sets of tables next to the course tables: 'school' is School.sql.
+ * They live in the same MySQL database as the course (shared hosting gives
+ * one database), so a set is known by its table names: the course pages hide
+ * these tables, a page on the set (an exam set with 'database' => 'school',
+ * playground.php?db=school) shows only these. installDatabase() imports the file.
+ */
+const EXTRA_DATABASES = [
+    'school' => [
+        'file' => 'School.sql',
+        'tables' => ['Campuses', 'Clubs', 'CourseTeachers', 'Courses', 'Departments', 'Enrollments', 'Lessons',
+            'Payments', 'Programs', 'Rooms', 'StudentClubs', 'Students', 'Teachers'],
+    ],
+];
 
 $config = loadConfig();
 
 /**
- * The connection settings of another database than the course database, for
- * an exam set with 'database' => 'school'. Read from <NAME>_DB_HOST, _DB_PORT,
- * _DB_NAME, _DB_USER and _DB_PASS (SCHOOL_DB_NAME, ...) in .env or the
- * environment; what is not set is the same as for the course database, and
- * the database name is then the given name itself.
+ * The settings for a page on an extra set of tables: by default the same
+ * connection as the course, limited to the tables of the set. Only when the
+ * set is in a database of its own, <NAME>_DB_HOST, _DB_PORT, _DB_NAME, _DB_USER
+ * and _DB_PASS (SCHOOL_DB_NAME, ...) in .env or the environment name it.
  */
-/** Databases next to the course database that the playground offers with ?db=<name> (see databaseConfig()). */
-const EXTRA_DATABASES = ['school'];
-
 function databaseConfig(array $config, string $database): array
 {
     $dotenv = loadDotEnv(__DIR__ . '/.env');
@@ -93,11 +107,63 @@ function databaseConfig(array $config, string $database): array
         $value = ($dotenv[$prefix . $key] ?? '') ?: (getenv($prefix . $key) ?: '');
         if ($value !== '') {
             $config[$key] = $value;
-        } elseif ($key === 'DB_NAME') {
-            $config[$key] = $database;
         }
     }
+    $config['DATABASE'] = $database;
+    $config['TABLES'] = EXTRA_DATABASES[$database]['tables'] ?? null;
+    $config['HIDE_TABLES'] = [];
     return $config;
+}
+
+/** The schema without the tables this page must not show (see EXTRA_DATABASES). */
+function filterSchema(array $schema, array $config): array
+{
+    $only = $config['TABLES'] ?? null;
+    $hide = $config['HIDE_TABLES'] ?? [];
+    if ($only === null && !$hide) {
+        return $schema;
+    }
+    $keep = fn(string $table) => ($only === null || in_array($table, $only, true)) && !in_array($table, $hide, true);
+    foreach (['tables', 'views', 'primary'] as $part) {
+        $schema[$part] = array_filter($schema[$part] ?? [], $keep, ARRAY_FILTER_USE_KEY);
+    }
+    $schema['foreign'] = array_values(array_filter($schema['foreign'] ?? [], fn(array $fk) => $keep($fk[0]) && $keep($fk[2])));
+    return $schema;
+}
+
+/**
+ * Import the file of an extra set of tables (School.sql) into its database:
+ * by default the course database. The statements drop and create only the
+ * tables of that set. Needs a MySQL user that may create tables: the one of
+ * .env, or INSTALL_DB_USER / INSTALL_DB_PASS when the site's user is read-only.
+ * Returns [ok, message].
+ */
+function installDatabase(array $config, string $database): array
+{
+    $set = EXTRA_DATABASES[$database] ?? null;
+    $file = $set === null ? '' : __DIR__ . '/' . $set['file'];
+    if ($set === null || !is_readable($file)) {
+        return [false, 'The file of "' . $database . '" is not on the server' . ($set === null ? '.' : ': upload ' . $set['file'] . '.')];
+    }
+    $config = databaseConfig($config, $database);
+    $dotenv = loadDotEnv(__DIR__ . '/.env');
+    $installUser = ($dotenv['INSTALL_DB_USER'] ?? '') ?: (string) getenv('INSTALL_DB_USER');
+    $user = $installUser !== '' ? $installUser : $config['DB_USER'];
+    $pass = $installUser !== '' ? (($dotenv['INSTALL_DB_PASS'] ?? '') ?: (string) getenv('INSTALL_DB_PASS')) : $config['DB_PASS'];
+    try {
+        $pdo = new PDO(sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $config['DB_HOST'], $config['DB_PORT'], $config['DB_NAME']),
+            $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 10]);
+        $n = 0;
+        foreach (splitStatements((string) file_get_contents($file)) as $statement) {
+            $pdo->exec($statement);
+            $n++;
+        }
+        // The table list is cached: read it again now.
+        cachePut(schemaCacheKey($config['DB_NAME']), loadSchema($pdo, $config['DB_NAME']), SCHEMA_CACHE_TTL);
+    } catch (PDOException $e) {
+        return [false, 'MySQL: ' . $e->getMessage()];
+    }
+    return [true, count($set['tables']) . ' tables of "' . $database . '" installed in database ' . $config['DB_NAME'] . " ($n statements)."];
 }
 
 // ---------------------------------------------------------------------------
@@ -502,7 +568,7 @@ function schemaOrConnect(array $config, bool $needConnection, ?PDO &$pdo, ?strin
         $connectError = $e->getMessage();
         $pdo = null;
     }
-    return $schema ?? ['tables' => [], 'views' => [], 'primary' => [], 'foreign' => []];
+    return filterSchema($schema ?? ['tables' => [], 'views' => [], 'primary' => [], 'foreign' => []], $config);
 }
 
 /** Column => 'pk' | 'fk' per table, for the key markers in the sidebar and the diagram. */

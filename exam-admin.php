@@ -365,6 +365,7 @@ pageStart('Exam results', 'exam', null, false, 'exam-admin');
     <span class="hint">Needed to log in, not by students who are already in. Empty = nobody can log in (exam closed). Same for every day.</span>
   </form>
   <?php if (isset($_GET['saved'])): ?><p class="verdict correct">Exam password saved.</p><?php endif; ?>
+  <?php if (!empty($exam['database'])): ?><p class="hint">This exam uses the <strong><?= h($exam['database']) ?></strong> tables. Not there yet, or empty? <a href="install-school.php">Install them</a>.</p><?php endif; ?>
   <?php if (isset($_GET['deleted'])): ?><p class="verdict correct">Submission of <?= h(preg_replace('/[^a-z0-9]/', '', (string) $_GET['deleted'])) ?> removed (kept in exam-data/deleted/).</p><?php endif; ?>
   <?php if (isset($_GET['submitted'])): ?><p class="verdict correct"><?= (int) $_GET['submitted'] ?> exam(s) submitted.</p><?php endif; ?>
   <?php if (isset($_GET['busy'])): ?><p class="verdict error">The database was busy, nothing submitted. Try again.</p><?php endif; ?>

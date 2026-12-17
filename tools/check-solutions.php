@@ -22,7 +22,7 @@ require dirname(__DIR__) . '/examlib.php';
 
 $pdo = connect($config);
 rememberConnectionId($pdo);
-$schema = loadSchema($pdo, $config['DB_NAME']);
+$schema = filterSchema(loadSchema($pdo, $config['DB_NAME']), $config);
 
 $failures = 0;
 $count = 0;
@@ -37,17 +37,22 @@ foreach ($sets as $chapter) {
     echo ($chapter['number'] === 'E' ? '' : "Lesson {$chapter['number']}: "), $chapter['title'], "\n";
     // An exam set with 'database' => '...' runs on that database.
     $config = empty($chapter['database']) ? $courseConfig : databaseConfig($courseConfig, (string) $chapter['database']);
-    if ($config['DB_NAME'] === $courseConfig['DB_NAME']) {
+    if (empty($chapter['database'])) {
         [$pdo, $schema] = $courseDb;
     } else {
-        echo "  database ", $config['DB_NAME'], "\n";
+        echo "  tables of ", $chapter['database'], " in database ", $config['DB_NAME'], "\n";
         try {
             $pdo = connect($config);
             rememberConnectionId($pdo);
-            $schema = loadSchema($pdo, $config['DB_NAME']);
+            $schema = filterSchema(loadSchema($pdo, $config['DB_NAME']), $config);
         } catch (PDOException $e) {
             $failures++;
             echo "  FAIL cannot connect to ", $config['DB_NAME'], ": ", $e->getMessage(), "\n";
+            continue;
+        }
+        if (count($schema['tables']) < count($config['TABLES'] ?? [])) {
+            $failures++;
+            echo "  FAIL the tables of ", $chapter['database'], " are not installed: php tools/install-database.php ", $chapter['database'], "\n";
             continue;
         }
     }

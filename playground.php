@@ -15,7 +15,7 @@ $exam = defined('EXAM_MODE') && EXAM_MODE;
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 // ?db=school: the playground on another database (EXTRA_DATABASES in lib.php). Not on exam.php.
 $courseDb = $config['DB_NAME'];
-$db = !$exam && in_array($_GET['db'] ?? '', EXTRA_DATABASES, true) ? (string) $_GET['db'] : '';
+$db = !$exam && isset(EXTRA_DATABASES[$_GET['db'] ?? '']) ? (string) $_GET['db'] : '';
 if ($db !== '') {
     $config = databaseConfig($config, $db);
 }
@@ -56,12 +56,15 @@ pageStart($exam ? 'Exam' : 'Playground', $exam ? 'exam' : 'playground', renderSc
 ?>
   <?php if (!$exam && EXTRA_DATABASES): ?>
   <p class="dbswitch">Database:
-    <?php foreach (array_merge([''], EXTRA_DATABASES) as $name): ?>
+    <?php foreach (array_merge([''], array_keys(EXTRA_DATABASES)) as $name): ?>
       <?php if ($name === $db): ?><strong><?= h($name === '' ? $courseDb : $name) ?></strong>
       <?php else: ?><a href="playground.php<?= $name === '' ? '' : '?db=' . rawurlencode($name) ?>"><?= h($name === '' ? $courseDb : $name) ?></a>
       <?php endif; ?>
     <?php endforeach; ?>
   </p>
+  <?php endif; ?>
+  <?php if ($db !== '' && !$connectError && !$schema['tables']): ?>
+  <div class="result"><div class="notice">The tables of <?= h($db) ?> are not installed yet. Your teacher can install them on the teacher page of the exam.</div></div>
   <?php endif; ?>
   <form method="post" id="sqlform" class="sqlform">
     <textarea name="sql" id="sql" spellcheck="false" placeholder="SELECT ..."><?= h($sqlInput) ?></textarea>

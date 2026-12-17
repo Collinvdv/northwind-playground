@@ -305,10 +305,10 @@ at the other URLs, so hide or rename it if students must not open it.
 ## Another database for an exam
 
 An exam set with `'database' => 'school'` (`exam-sets/final.php`) runs on the
-**school** database instead of Northwind: the queries, the table list in the
-left panel and the "Diagram (ERD)" popup of that exam page all use it, so the
-students meet a database they did not practise on. The course, the playground
-and the other exams stay on Northwind.
+**school** tables instead of Northwind: the queries, the table list in the
+left panel and the "Diagram (ERD)" popup of that exam page all use them, so
+the students meet a database they did not practise on. The course and the
+other exams stay on Northwind.
 
 `School.sql` is a made-up university college with the same number of tables
 as Northwind (13): `Departments`, `Teachers` (with `ReportsTo` to itself),
@@ -318,38 +318,37 @@ as Northwind (13): `Departments`, `Teachers` (with `ReportsTo` to itself),
 and 850 payments. `php tools/make-school.php` writes the file again; the data
 is the same on every run (fixed seed), so the model answers keep their rows.
 
-Setting it up:
+**One MySQL database.** Shared hosting gives one database, so the school
+tables live in the same database as Northwind (no name is used twice). The
+site knows the set by its table names (`EXTRA_DATABASES` in `lib.php`): the
+course pages hide these 13 tables, a school page shows only these. A student
+who knows a table name of the other set can still query it; nothing secret
+is in either.
 
-- **ddev:** `ddev restart` imports `School.sql` when the database is not there
-  yet and gives `northwind_ro` read access.
-- **Own server:** `mysql -u root -p < School.sql`, then `setup.sql` (it grants
-  `SELECT` on `school.*` to the read-only user).
-- **Shared hosting (webhosting.be):** make a second database in the control
-  panel, import `School.sql` into it with phpMyAdmin (select the database
-  first, or delete the `CREATE DATABASE` and `USE` lines), and put its name
-  and login in `.env`:
+**Installing: open `install-school.php` once.** Upload `School.sql` with the
+site, open `https://<your-site>/install-school.php`, type the teacher password
+(`EXAM_ADMIN_PASS`) and press **Install**. The page creates the 13 tables and
+lists them with their number of rows; pressing it again drops and recreates
+them. The Northwind tables are never touched. The teacher page of the exam
+links to it.
 
-  ```
-  SCHOOL_DB_HOST=ID291816_school.db.webhosting.be
-  SCHOOL_DB_NAME=ID291816_school
-  SCHOOL_DB_USER=ID291816_school
-  SCHOOL_DB_PASS=...
-  ```
-
-  What is left out is the same as the `DB_*` setting of the course database;
-  without `SCHOOL_DB_NAME` the database is called `school`. Give that user
-  `SELECT` only.
+- It needs a MySQL user that may create tables. On shared hosting the user of
+  `.env` may. Where the site runs with a read-only user (ddev, `setup.sql`),
+  put `INSTALL_DB_USER` and `INSTALL_DB_PASS` in `.env`, or import by hand.
+- **ddev:** `ddev restart` imports `School.sql` when the tables are not there.
+- **Command line:** `php tools/install-database.php school`, or
+  `mysql -u root -p northwind < School.sql`.
+- A database of its own is still possible: `SCHOOL_DB_NAME`, `SCHOOL_DB_USER`,
+  `SCHOOL_DB_PASS` (and `_HOST`, `_PORT`) in `.env`.
 
 **Playground.** `playground.php?db=school` is the playground on the school
-database (table list, diagram popup, autocomplete); the line "Database:
-northwind · school" above the editor switches. Which names are allowed is
-`EXTRA_DATABASES` in `lib.php`; empty that list to hide the school database
-from the students until the exam. `exam.php` ignores `?db=`.
+tables (table list, diagram popup, autocomplete); the line "Database:
+northwind · school" above the editor switches. If the students may not see
+the school tables before the exam, delete the `dbswitch` block and the `?db=`
+lines in `playground.php`. `exam.php` ignores `?db=`.
 
-`php tools/check-solutions.php` connects to the database of each exam set, so
-it tells you when the school database cannot be reached. For yet another
-database: import it, write `'database' => 'name'` in the exam set and set
-`NAME_DB_*` in `.env`.
+`php tools/check-solutions.php` runs the model answers of every exam set and
+says so when the school tables are not installed.
 
 ## Graded exams: GROUP BY and INNER JOIN
 
