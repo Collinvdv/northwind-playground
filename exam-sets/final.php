@@ -1,6 +1,7 @@
 <?php
 /**
- * Final exam: SQL and ERD. Thirteen assignments, shown on exam-final.php.
+ * Final exam: SQL and ERD. Thirteen assignments, shown on sable-maple-9143.php:
+ * the page has a name nobody guesses, hand out the link at the start of the exam.
  *   1-4   easy    (4 points each):  two on one table, two with an INNER JOIN
  *   5-8   medium  (6 points each):  GROUP BY, INNER JOIN, WHERE, HAVING
  *   9-12  harder  (10 points each): told as a business question, without table

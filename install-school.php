@@ -54,7 +54,7 @@ pageStart('Install school tables', 'exam');
   <h1>Install the school tables</h1>
   <p class="lead">Creates the <?= count($expected) ?> tables of <code><?= h(EXTRA_DATABASES[INSTALL_SET]['file']) ?></code>
     in database <code><?= h($setConfig['DB_NAME'] ?? $config['DB_NAME']) ?></code>, next to the Northwind tables.
-    Used by <a href="exam-final.php">exam-final.php</a> and <a href="playground.php?db=school">the playground on school</a>.</p>
+    Used by the final exam and <a href="playground.php?db=school">the playground on school</a>.</p>
 
   <?php if ($message !== null): ?>
     <p class="verdict <?= $ok ? 'correct' : 'error' ?>"><strong><?= $ok ? 'Done' : 'Not installed' ?></strong> <?= h($message) ?></p>
