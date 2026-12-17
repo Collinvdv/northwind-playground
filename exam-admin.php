@@ -188,6 +188,10 @@ if ($id !== '') {
         $resultsHtml = '<div class="verdict ' . h($check['status']) . '"><strong>' . $labels[$check['status']] . '</strong> ' . h($check['message']) . '</div>'
             . '<div class="result"><div class="head"><span>Student\'s design</span></div>' . renderErdPreview($sql) . '</div>'
             . '<div class="result"><div class="head"><span>Model design</span></div>' . renderErdPreview($exercise['solution']) . '</div>';
+    } elseif (trim($sql) !== '' && $exercise['type'] === 'write') {
+        // Written statements (CREATE TABLE, INSERT, ...): not run, compare by reading.
+        $resultsHtml = '<div class="verdict"><strong>Not run</strong> Written assignment: compare with the model answer and give the points.</div>'
+            . '<div class="result"><div class="head"><span>Model answer</span></div><pre><code>' . h($exercise['solution']) . '</code></pre></div>';
     } elseif (trim($sql) !== '') {
         $slot = acquireDbSlot($config['DB_SLOTS']);
         if ($slot === null) {

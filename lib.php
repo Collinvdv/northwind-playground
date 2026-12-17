@@ -1661,6 +1661,11 @@ function checkAnswer(?PDO $pdo, array $exercise, string $text): array
     if (($exercise['type'] ?? 'sql') === 'erd') {
         return checkErdExercise($exercise, $text) + ['student' => null, 'expected' => null];
     }
+    // 'type' => 'write': statements that change the database (CREATE TABLE, INSERT, UPDATE, DELETE).
+    // The database is read-only, so they are stored as text and graded by the teacher.
+    if (($exercise['type'] ?? 'sql') === 'write') {
+        return ['status' => 'invalid', 'message' => 'Not run: the database is read-only. Graded by the teacher.', 'student' => null, 'expected' => null];
+    }
     return checkExercise($pdo, $exercise, $text);
 }
 

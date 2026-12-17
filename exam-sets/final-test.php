@@ -10,7 +10,12 @@
  *                                   or column names; subqueries, top 5
  *   13    ERD     (20 points):      a briefing only, 'feedback' => false: no
  *                                   verdict (model design: 7 tables)
- * Every task is given in English and in Dutch. 100 points.
+ *   14    written (10 points):      CREATE TABLE for a given ERD
+ *   15-17 written (5 points each):  INSERT, UPDATE, DELETE on Northwind
+ * 14-17 are 'type' => 'write': stored as text, never run (the database is
+ * read-only), no verdict. They were added while students were working on the
+ * test exam, so they stand at the end: answers are stored by assignment number.
+ * Every task is given in English and in Dutch. 125 points.
  */
 
 return [
@@ -19,21 +24,25 @@ return [
     'password' => 'finaltest',
     // After Submit exam the student sees every model answer under their own answer.
     'show_solutions' => true,
-    'intro' => '<p>This is a <strong>test exam</strong>: it does not count. Thirteen assignments, 100 points: twelve queries (1 to 4 are 4 points each, 5 to 8 are 6 points each, 9 to 12 are 10 points each) and one ERD (assignment 13, 20 points). '
+    // No verdict on any assignment: Save stores the answer and shows the student's own result, never right or wrong.
+    'feedback' => false,
+    'intro' => '<p>This is a <strong>test exam</strong>: it does not count. Seventeen assignments, 125 points: twelve queries (1 to 4 are 4 points each, 5 to 8 are 6 points each, 9 to 12 are 10 points each), one ERD (assignment 13, 20 points) and four written assignments (14 is 10 points, 15 to 17 are 5 points each). '
         . 'After <strong>Submit exam</strong> you see the solutions.</p>'
-        . '<p><strong>Queries:</strong> write one query per assignment and press <strong>Check</strong>. '
-        . 'You may check as often as you like; your last checked query counts. '
+        . '<p><strong>Queries:</strong> write one query per assignment and press <strong>Save</strong>. You see the result of your own query, but <strong>not whether it is correct</strong>. '
+        . 'You may save as often as you like; what is in the editor when you submit counts. '
         . 'Give the columns in the order the assignment asks; column names (aliases) are free. '
         . 'The order of the rows is free unless the assignment asks for one.</p>'
         . '<p><strong>ERD:</strong> assignment 13 has no automatic check. Your drawing is saved automatically and with <strong>Save</strong>.</p>'
+        . '<p><strong>Written (new):</strong> assignments 14 to 17 ask for statements that change the database: CREATE TABLE, INSERT, UPDATE and DELETE. The database is read-only, so they are <strong>not run</strong> and there is no check: write them as well as you can and press <strong>Save</strong>.</p>'
         . '<hr class="lang">'
-        . '<p lang="nl"><em>Nederlands:</em> Dit is een <strong>proefexamen</strong>: het telt niet mee. Dertien opdrachten, 100 punten: twaalf query\'s (1 tot 4 elk 4 punten, 5 tot 8 elk 6 punten, 9 tot 12 elk 10 punten) en één ERD (opdracht 13, 20 punten). '
+        . '<p lang="nl"><em>Nederlands:</em> Dit is een <strong>proefexamen</strong>: het telt niet mee. Zeventien opdrachten, 125 punten: twaalf query\'s (1 tot 4 elk 4 punten, 5 tot 8 elk 6 punten, 9 tot 12 elk 10 punten), één ERD (opdracht 13, 20 punten) en vier schrijfopdrachten (14 is 10 punten, 15 tot 17 elk 5 punten). '
         . 'Elke opdracht staat er in het Engels en in het Nederlands. Na <strong>Submit exam</strong> zie je de oplossingen.</p>'
-        . '<p lang="nl"><strong>Query\'s:</strong> schrijf één query per opdracht en druk op <strong>Check</strong>. '
-        . 'Je mag zo vaak controleren als je wil; je laatst gecontroleerde query telt. '
+        . '<p lang="nl"><strong>Query\'s:</strong> schrijf één query per opdracht en druk op <strong>Save</strong>. Je ziet het resultaat van je eigen query, maar <strong>niet of ze juist is</strong>. '
+        . 'Je mag zo vaak bewaren als je wil; wat in de editor staat wanneer je indient, telt. '
         . 'Geef de kolommen in de volgorde die de opdracht vraagt; kolomnamen (aliassen) zijn vrij. '
         . 'De volgorde van de rijen is vrij, tenzij de opdracht er een vraagt.</p>'
-        . '<p lang="nl"><strong>ERD:</strong> opdracht 13 heeft geen automatische controle. Je tekening wordt automatisch bewaard en met <strong>Save</strong>.</p>',
+        . '<p lang="nl"><strong>ERD:</strong> opdracht 13 heeft geen automatische controle. Je tekening wordt automatisch bewaard en met <strong>Save</strong>.</p>'
+        . '<p lang="nl"><strong>Schrijfopdrachten (nieuw):</strong> opdrachten 14 tot 17 vragen statements die de databank wijzigen: CREATE TABLE, INSERT, UPDATE en DELETE. De databank is alleen-lezen, dus ze worden <strong>niet uitgevoerd</strong> en er is geen controle: schrijf ze zo goed mogelijk en druk op <strong>Save</strong>.</p>',
     'exercises' => [
         // ---- Easy ----
         [
@@ -201,6 +210,58 @@ return [
                 . "Classes: ClassID int PK, Name varchar, Level varchar\n"
                 . "+ Rooms: RoomID int PK, Name varchar, Capacity int\n"
                 . "+ Trainers: TrainerID int PK, FirstName varchar, LastName varchar, HiredOn date",
+        ],
+        // ---- Written: statements that change the database ('type' => 'write': stored, never run, no verdict) ----
+        // Added after the test exam was opened: new assignments go at the END, because the
+        // answers are stored by assignment number.
+        [
+            'type'     => 'write',
+            'title'    => 'From ERD to tables',
+            'points'   => 10,
+            'task'     => '<p>A cooking site made this design. Write the <strong>CREATE TABLE</strong> statements that build it in MySQL, in an order that works.</p>'
+                . '<erd>
+Chefs: ChefID int PK, FirstName varchar(30), LastName varchar(30)
+Recipes: RecipeID int PK, Name varchar(60), Minutes int, Vegetarian boolean, ChefID int > Chefs
+RecipeIngredients: RecipeID int PK > Recipes, IngredientID int PK > Ingredients, Quantity decimal(6,2)
+Ingredients: IngredientID int PK, Name varchar(40), Unit varchar(10)
+</erd>'
+                . '<p>Every table gets its primary key and its foreign keys. The keys of chefs, recipes and ingredients are numbered automatically. '
+                . 'Every column must be filled in, except the unit of an ingredient. A recipe is not vegetarian unless said otherwise.</p>'
+                . '<hr class="lang">'
+                . '<p lang="nl"><em>NL:</em> Een kooksite maakte dit ontwerp. Schrijf de <strong>CREATE TABLE</strong>-statements die het in MySQL bouwen, in een volgorde die werkt.</p>'
+                . '<p lang="nl">Elke tabel krijgt haar primaire sleutel en haar vreemde sleutels. De sleutels van chefs, recepten en ingrediënten worden automatisch genummerd. '
+                . 'Elke kolom moet ingevuld zijn, behalve de eenheid van een ingrediënt. Een recept is niet vegetarisch, tenzij anders aangegeven.</p>',
+            'solution' => "CREATE TABLE Chefs (\n    ChefID    INT         NOT NULL AUTO_INCREMENT,\n    FirstName VARCHAR(30) NOT NULL,\n    LastName  VARCHAR(30) NOT NULL,\n    PRIMARY KEY (ChefID)\n);\n\n"
+                . "CREATE TABLE Ingredients (\n    IngredientID INT         NOT NULL AUTO_INCREMENT,\n    Name         VARCHAR(40) NOT NULL,\n    Unit         VARCHAR(10),\n    PRIMARY KEY (IngredientID)\n);\n\n"
+                . "CREATE TABLE Recipes (\n    RecipeID   INT         NOT NULL AUTO_INCREMENT,\n    Name       VARCHAR(60) NOT NULL,\n    Minutes    INT         NOT NULL,\n    Vegetarian BOOLEAN     NOT NULL DEFAULT 0,\n    ChefID     INT         NOT NULL,\n    PRIMARY KEY (RecipeID),\n    FOREIGN KEY (ChefID) REFERENCES Chefs (ChefID)\n);\n\n"
+                . "CREATE TABLE RecipeIngredients (\n    RecipeID     INT          NOT NULL,\n    IngredientID INT          NOT NULL,\n    Quantity     DECIMAL(6,2) NOT NULL,\n    PRIMARY KEY (RecipeID, IngredientID),\n    FOREIGN KEY (RecipeID)     REFERENCES Recipes (RecipeID),\n    FOREIGN KEY (IngredientID) REFERENCES Ingredients (IngredientID)\n);",
+        ],
+        [
+            'type'     => 'write',
+            'title'    => 'A new shipper',
+            'points'   => 5,
+            'task'     => '<p>Northwind starts working with a new shipper: <em>Flash Parcel</em>, phone number (503) 555-0199. Write the statement that adds it. The database gives it its number.</p>'
+                . '<hr class="lang">'
+                . '<p lang="nl"><em>NL:</em> Northwind gaat werken met een nieuwe vervoerder: <em>Flash Parcel</em>, telefoonnummer (503) 555-0199. Schrijf het statement dat hem toevoegt. De databank geeft hem zijn nummer.</p>',
+            'solution' => "INSERT INTO Shippers (CompanyName, Phone)\nVALUES ('Flash Parcel', '(503) 555-0199');",
+        ],
+        [
+            'type'     => 'write',
+            'title'    => 'A price increase',
+            'points'   => 5,
+            'task'     => '<p>The supplier <em>Exotic Liquids</em> raises its prices: all its products become 10% more expensive. Write the statement that changes the prices. You only know the name of the supplier, not its number.</p>'
+                . '<hr class="lang">'
+                . '<p lang="nl"><em>NL:</em> De leverancier <em>Exotic Liquids</em> verhoogt zijn prijzen: al zijn producten worden 10% duurder. Schrijf het statement dat de prijzen aanpast. Je kent alleen de naam van de leverancier, niet zijn nummer.</p>',
+            'solution' => "UPDATE Products\nSET UnitPrice = UnitPrice * 1.10\nWHERE SupplierID = (SELECT SupplierID FROM Suppliers WHERE CompanyName = 'Exotic Liquids');",
+        ],
+        [
+            'type'     => 'write',
+            'title'    => 'Cleaning up customers',
+            'points'   => 5,
+            'task'     => '<p>Northwind cleans up its customer list: every customer that never placed an order is removed. Write the statement.</p>'
+                . '<hr class="lang">'
+                . '<p lang="nl"><em>NL:</em> Northwind ruimt zijn klantenlijst op: elke klant die nooit een bestelling plaatste, wordt verwijderd. Schrijf het statement.</p>',
+            'solution' => "DELETE FROM Customers\nWHERE CustomerID NOT IN (SELECT CustomerID FROM Orders);",
         ],
     ],
 ];

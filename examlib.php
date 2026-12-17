@@ -50,11 +50,12 @@ function loadExamSet(string $slug): array
     $exam['slug'] = basename($slug);
     foreach ($exam['exercises'] as $i => &$ex) {
         $ex['number'] = $i + 1;
-        $ex['type'] = $ex['type'] ?? 'sql';     // 'erd': a design assignment (checkErdExercise)
+        $ex['type'] = $ex['type'] ?? 'sql';     // 'erd': a design (checkErdExercise); 'write': SQL that is stored, not run
         $ex['ordered'] = $ex['ordered'] ?? false;
         $ex['columns'] = $ex['columns'] ?? false;
         $ex['points'] = $ex['points'] ?? EXAM_DEFAULT_POINTS;
-        $ex['feedback'] = $ex['feedback'] ?? true;   // false: Check only saves, no verdict; the teacher grades it
+        // false (on the assignment, or on the exam set for all of them): no verdict for the student, see exampage.php.
+        $ex['feedback'] = ($ex['feedback'] ?? $exam['feedback'] ?? true) && $ex['type'] !== 'write';   // false: Check only saves, no verdict; the teacher grades it
     }
     unset($ex);
     return $exam;

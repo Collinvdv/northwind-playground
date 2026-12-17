@@ -225,6 +225,15 @@ An exam set with `'show_solutions' => true` shows, after **Submit exam**, the
 model answer under each answer the student handed in (`exam-sets/final.php`).
 Without it the student only sees their own answers.
 
+`'type' => 'write'` is an assignment whose answer changes the database
+(CREATE TABLE, INSERT, UPDATE, DELETE): the database is read-only, so the
+text is stored, never run, and graded by the teacher (`exam-sets/final-test.php`,
+assignments 14 to 17). `'feedback' => false` on the exam set itself turns the
+verdict off for every assignment: **Save** stores a query and shows the
+student's own result or MySQL's error, never right or wrong; the automatic
+points still count on the teacher page. Add assignments to an exam that is
+already open only at the end: answers are stored by assignment number.
+
 In an exam set an exercise may have `'feedback' => false`: the button is then
 **Save** instead of Check and the student gets no verdict (a verdict names the
 first difference with the model design, which guides). Use it for a design

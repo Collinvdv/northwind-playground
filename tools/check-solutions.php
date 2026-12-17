@@ -89,6 +89,11 @@ foreach ($sets as $chapter) {
             }
             continue;
         }
+        if (($ex['type'] ?? 'sql') === 'write') {
+            // Statements that change the database: stored and graded by hand, never run. Their <erd> tags were checked above.
+            echo $label, " written, not run (", count(splitStatements($ex['solution'])), " statements)\n";
+            continue;
+        }
         try {
             $r = runStatement($pdo, $ex['solution'], CHECK_MAX_ROWS);
             if (count($r['rows']) === 0) {

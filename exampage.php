@@ -159,6 +159,9 @@ $q = max(1, min($count, (int) ($_GET['q'] ?? $_POST['q'] ?? 1)));
 $exercise = $exam['exercises'][$q - 1];
 // A design assignment ('type' => 'erd'): the student writes an ERD, no database is needed.
 $isErd = $exercise['type'] === 'erd';
+// A written assignment ('type' => 'write'): CREATE TABLE, INSERT, UPDATE or DELETE as text; it is stored, never run.
+$isWrite = $exercise['type'] === 'write';
+$noDb = $isErd || $isWrite;
 // 'feedback' => false: no verdict for the student (a verdict names what differs from the model design); graded by the teacher.
 $feedback = $exercise['feedback'];
 
@@ -200,14 +203,14 @@ if ($isPost && $action === 'submit') {
 $action = $action === 'run' ? 'run' : 'check';
 
 // A POST needs MySQL: take a slot first (503 + retry when all are busy).
-$slot = $isPost && !$isErd ? acquireDbSlot($config['DB_SLOTS']) : true;
+$slot = $isPost && !$noDb ? acquireDbSlot($config['DB_SLOTS']) : true;
 if ($slot === null) {
     sendBusyIfFetch();
 }
 
 $pdo = null;
 $connectError = null;
-$schema = schemaOrConnect($config, $isPost && !$isErd && $slot !== null, $pdo, $connectError);
+$schema = schemaOrConnect($config, $isPost && !$noDb && $slot !== null, $pdo, $connectError);
 
 $resultsHtml = '';
 $check = null;
@@ -218,6 +221,9 @@ if ($isPost) {
         $resultsHtml = $feedback
             ? renderErdCheck($check, empty($_POST['visual']))
             : '<div class="verdict"><strong>Saved</strong> Your design is stored. This assignment has no automatic check: your teacher grades it.</div>';
+    } elseif ($isWrite) {
+        $check = checkAnswer(null, $exercise, $sqlInput);
+        $resultsHtml = '<div class="verdict"><strong>Saved</strong> Your statements are stored. They are not run (the database is read-only): your teacher grades them.</div>';
     } elseif ($slot === null) {
         $resultsHtml = busyNotice();
     } elseif ($pdo === null) {
@@ -226,10 +232,21 @@ if ($isPost) {
         $resultsHtml = renderResults(runScript($pdo, $sqlInput), null);
     } else {
         $check = checkExercise($pdo, $exercise, $sqlInput);
-        $resultsHtml = renderCheck($check, false);
+        if ($feedback) {
+            $resultsHtml = renderCheck($check, false);
+        } else {
+            // No verdict: the own result, or what MySQL (or the page) cannot run. Right or wrong stays with the teacher.
+            $resultsHtml = '<div class="verdict"><strong>Saved</strong> Your query is stored. This exam does not tell you whether it is correct.</div>';
+            if ($check['student'] !== null) {
+                $resultsHtml .= '<div class="result"><div class="head"><span>Your result</span><span>'
+                    . number_format($check['student']['ms'], 1) . ' ms</span></div>' . renderTable($check['student'], CHECK_MAX_ROWS) . '</div>';
+            } elseif (in_array($check['status'], ['error', 'invalid'], true)) {
+                $resultsHtml .= '<div class="result"><div class="error">' . h($check['message']) . '</div></div>';
+            }
+        }
     }
     $pdo = null;              // close the connection before rendering the page
-    if (!$isErd) {
+    if (!$noDb) {
         releaseDbSlot($slot);
     }
 
@@ -240,7 +257,7 @@ if ($isPost) {
             : examSaveText($set, $id, $q, $sqlInput, $action);
         $a = $student['answers'][$q];
         // Read by assets/exam.js: autosave time, ✓ in the left panel.
-        $resultsHtml .= '<div hidden id="exam-state" data-saved-at="' . examTime($a['savedAt']) . '" data-status="' . h($a['status'] ?? '')
+        $resultsHtml .= '<div hidden id="exam-state" data-saved-at="' . examTime($a['savedAt']) . '" data-status="' . h($feedback ? ($a['status'] ?? '') : '')
             . '" data-correct="' . examScore($student) . '"></div>';
     } catch (RuntimeException $e) {
         $resultsHtml = '<div class="verdict error"><strong>Not saved</strong> Your answer could not be stored, tell your teacher.</div>' . $resultsHtml;
@@ -296,15 +313,15 @@ pageStart('Assignment ' . $q . ': ' . $exercise['title'], 'exam', $sidebar, !$is
       <span class="hint">Ctrl+Enter / ⌘+Enter <?= $feedback ? 'checks' : 'saves' ?> · your design is saved automatically</span>
     </div>
   <?php else: ?>
-    <textarea name="sql" id="sql" spellcheck="false" placeholder="SELECT ..."><?= h($sqlInput) ?></textarea>
+    <textarea name="sql" id="sql" spellcheck="false" placeholder="<?= $isWrite ? 'CREATE TABLE ... / INSERT ... / UPDATE ... / DELETE ...' : 'SELECT ...' ?>"><?= h($sqlInput) ?></textarea>
     <div class="bar">
-      <button type="submit" name="action" value="check">Check</button>
-      <button type="submit" name="action" value="run" class="secondary">Run only</button>
+      <button type="submit" name="action" value="check"><?= $feedback ? 'Check' : 'Save' ?></button>
+      <?php if (!$isWrite): ?><button type="submit" name="action" value="run" class="secondary">Run only</button><?php endif; ?>
       <button type="button" class="secondary editor-only" data-cmd="undo" title="Undo (Ctrl+Z / ⌘+Z)">Undo</button>
       <button type="button" class="secondary editor-only" data-cmd="redo" title="Redo (Ctrl+Y / ⇧⌘+Z)">Redo</button>
       <button type="button" class="secondary editor-only" data-cmd="format" title="Format the query (⇧Ctrl+F / ⇧⌘+F)">Format</button>
       <span id="autosave" class="autosave<?= $savedAt ? ' ok' : '' ?>" data-saved-at="<?= h(examTime($savedAt)) ?>"><?= $savedAt ? 'Saved ' . examTime($savedAt) : 'Not saved yet' ?></span>
-      <span class="hint">Ctrl+Enter / ⌘+Enter checks · your text is saved automatically</span>
+      <span class="hint">Ctrl+Enter / ⌘+Enter <?= $isWrite ? 'saves · the statements are not run' : ($feedback ? 'checks' : 'saves and shows your result') ?> · your text is saved automatically</span>
     </div>
   <?php endif; ?>
   </form>
