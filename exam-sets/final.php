@@ -19,7 +19,7 @@
 return [
     'title' => 'Exam: SQL and ERD',
     // Needed to log in; the teacher can change it or close the exam on exam-admin.php?set=final.
-    'password' => 'final2026',
+    'password' => 'Onyx-Willow-2381-Juniper',
     // The queries run on the school database (School.sql), not on Northwind: see README "Another database for an exam".
     'database' => 'school',
     // After Submit exam the student sees every model answer under their own answer.
